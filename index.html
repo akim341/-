@@ -1,1 +1,126 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Slime Run Adventures</title>
+    <style>
+        body { margin: 0; overflow: hidden; background: #ffdef2; font-family: 'Arial', sans-serif; touch-action: none; }
+        #gameCanvas { display: block; background: #fff; border-bottom: 5px solid #ff69b4; }
+        #ui { position: absolute; top: 20px; left: 20px; color: #ff69b4; font-size: 24px; font-weight: bold; text-shadow: 2px 2px #fff; }
+        #msg { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center; display: none; }
+        button { background: #ff69b4; color: white; border: none; padding: 15px 30px; border-radius: 25px; font-size: 20px; cursor: pointer; box-shadow: 0 5px #c2185b; }
+        button:active { transform: translateY(3px); box-shadow: 0 2px #c2185b; }
+    </style>
+</head>
+<body>
 
+    <div id="ui">Score: <span id="score">0</span></div>
+    
+    <div id="msg">
+        <h1 style="color: #ff69b4;">GAME OVER!</h1>
+        <button onclick="resetGame()">ГРАТИ ЗНОВУ</button>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+        const scoreEl = document.getElementById("score");
+        const msg = document.getElementById("msg");
+
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        let score = 0;
+        let gameActive = true;
+        let slime = { x: 50, y: canvas.height - 100, w: 50, h: 40, dy: 0, jump: -12, gravity: 0.6 };
+        let obstacles = [];
+        let frame = 0;
+
+        function drawSlime() {
+            ctx.fillStyle = "#ff69b4";
+            ctx.beginPath();
+            ctx.ellipse(slime.x + slime.w/2, slime.y + slime.h/2, slime.w/2, slime.h/2, 0, 0, Math.PI * 2);
+            ctx.fill();
+            // Очі
+            ctx.fillStyle = "white";
+            ctx.beginPath();
+            ctx.arc(slime.x + 35, slime.y + 15, 5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = "black";
+            ctx.beginPath();
+            ctx.arc(slime.x + 37, slime.y + 15, 2, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        function spawnObstacle() {
+            if (frame % 100 === 0) {
+                obstacles.push({ x: canvas.width, y: canvas.height - 60, w: 20, h: 60 });
+            }
+        }
+
+        function update() {
+            if (!gameActive) return;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            slime.dy += slime.gravity;
+            slime.y += slime.dy;
+
+            if (slime.y > canvas.height - 100) {
+                slime.y = canvas.height - 100;
+                slime.dy = 0;
+            }
+
+            drawSlime();
+            spawnObstacle();
+
+            obstacles.forEach((obs, i) => {
+                obs.x -= 5;
+                ctx.fillStyle = "#555";
+                ctx.fillRect(obs.x, obs.y, obs.w, obs.h);
+
+                if (obs.x + obs.w < 0) {
+                    obstacles.splice(i, 1);
+                    score++;
+                    scoreEl.innerText = score;
+                }
+
+                if (slime.x < obs.x + obs.w && slime.x + slime.w > obs.x && slime.y < obs.y + obs.h && slime.y + slime.h > obs.y) {
+                    gameOver();
+                }
+            });
+
+            frame++;
+            requestAnimationFrame(update);
+        }
+
+        function gameOver() {
+            gameActive = false;
+            msg.style.display = "block";
+        }
+
+        function resetGame() {
+            score = 0;
+            scoreEl.innerText = 0;
+            obstacles = [];
+            slime.y = canvas.height - 100;
+            gameActive = true;
+            msg.style.display = "none";
+            update();
+        }
+
+        window.addEventListener("touchstart", () => {
+            if (slime.y === canvas.height - 100) slime.dy = slime.jump;
+        });
+        
+        window.addEventListener("mousedown", () => {
+            if (slime.y === canvas.height - 100) slime.dy = slime.jump;
+        });
+
+        update();
+    </script>
+</body>
+</html>
